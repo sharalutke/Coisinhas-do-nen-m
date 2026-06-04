@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lista do Bebê e da Mamãe</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero__content">
+        <p class="eyebrow">Enxoval inteligente • RN até 1 ano</p>
+        <h1>Lista do Bebê e da Mamãe</h1>
+        <p class="subtitle">Uma lista prática para decidir o que vocês querem, o que já têm, o que ainda está em dúvida e o que pode ficar para depois.</p>
+        <div class="hero__actions">
+          <button id="btnAddItem" class="btn btn-primary" type="button">+ Adicionar item</button>
+          <button id="btnExportCsv" class="btn btn-secondary" type="button">Exportar CSV</button>
+          <button id="btnPrint" class="btn btn-secondary" type="button">Imprimir / PDF</button>
+        </div>
+      </div>
+      <div class="sync-card">
+        <span id="syncDot" class="sync-dot"></span>
+        <div>
+          <strong id="syncTitle">Conectando...</strong>
+          <p id="syncText">Buscando dados no Supabase.</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Resumo da lista">
+      <article class="stat-card"><span>Total ativo</span><strong id="statTotal">0</strong></article>
+      <article class="stat-card"><span>Queremos</span><strong id="statWant">0</strong></article>
+      <article class="stat-card"><span>Já temos</span><strong id="statHave">0</strong></article>
+      <article class="stat-card"><span>Talvez</span><strong id="statMaybe">0</strong></article>
+      <article class="stat-card"><span>Falta decidir</span><strong id="statPending">0</strong></article>
+    </section>
+
+    <section class="panel filters-panel">
+      <div class="panel-title">
+        <h2>Filtros</h2>
+        <button id="btnClearFilters" class="link-button" type="button">Limpar filtros</button>
+      </div>
+      <div class="filters-grid">
+        <label>Buscar <input id="searchInput" type="search" placeholder="Ex.: fralda, berço, mamadeira..." /></label>
+        <label>Pessoa <select id="personFilter"><option value="">Todas</option></select></label>
+        <label>Categoria <select id="categoryFilter"><option value="">Todas</option></select></label>
+        <label>Fase <select id="phaseFilter"><option value="">Todas</option></select></label>
+        <label>Prioridade <select id="priorityFilter"><option value="">Todas</option></select></label>
+        <label>Status <select id="statusFilter"><option value="">Todos</option></select></label>
+      </div>
+    </section>
+
+    <main>
+      <div class="list-header">
+        <div><h2>Itens da lista</h2><p id="resultCount">Carregando itens...</p></div>
+        <div class="legend">
+          <span><i class="badge badge-essential"></i> Essencial</span>
+          <span><i class="badge badge-useful"></i> Muito útil</span>
+          <span><i class="badge badge-later"></i> Comprar depois</span>
+          <span><i class="badge badge-extra"></i> Mimo</span>
+        </div>
+      </div>
+      <section id="itemsGrid" class="items-grid" aria-live="polite"></section>
+      <div id="emptyState" class="empty-state hidden"><h3>Nenhum item encontrado</h3><p>Tente limpar os filtros ou adicionar um item novo.</p></div>
+    </main>
+  </div>
+
+  <dialog id="itemModal" class="modal">
+    <form id="itemForm" method="dialog" class="modal-card">
+      <div class="modal-header">
+        <div><p class="eyebrow">Novo item</p><h2>Adicionar à lista</h2></div>
+        <button class="icon-button" id="btnCloseModal" type="button" aria-label="Fechar">×</button>
+      </div>
+      <div class="form-grid">
+        <label class="span-2">Nome do item * <input id="newTitle" required maxlength="120" placeholder="Ex.: Garrafa térmica pequena" /></label>
+        <label>Pessoa <select id="newPerson" required><option value="bebê">Bebê</option><option value="mãe">Mãe</option><option value="pai">Pai</option><option value="casa">Casa</option></select></label>
+        <label>Categoria <input id="newCategory" required maxlength="60" placeholder="Ex.: Amamentação" /></label>
+        <label>Fase <select id="newPhase" required><option value="RN">RN</option><option value="0-3 meses">0-3 meses</option><option value="3-6 meses">3-6 meses</option><option value="6-9 meses">6-9 meses</option><option value="9-12 meses">9-12 meses</option><option value="pós-parto">Pós-parto</option><option value="maternidade">Maternidade</option><option value="todos">Todos</option></select></label>
+        <label>Prioridade <select id="newPriority" required><option value="essencial">Essencial</option><option value="muito útil">Muito útil</option><option value="comprar depois">Comprar depois</option><option value="mimo">Mimo / supérfluo</option></select></label>
+        <label>Status <select id="newStatus" required><option value="não definido">Não definido</option><option value="queremos">Queremos</option><option value="talvez">Talvez</option><option value="não queremos">Não queremos</option><option value="já temos">Já temos</option><option value="ganhamos">Ganhamos</option></select></label>
+        <label>Quantidade <input id="newQuantity" maxlength="30" placeholder="Ex.: 2 unidades" /></label>
+        <label class="span-2">Observação <textarea id="newNotes" rows="3" maxlength="400" placeholder="Ex.: Comprar certificado, ver tamanho, pedir no chá..."></textarea></label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="btnCancelModal" type="button">Cancelar</button>
+        <button class="btn btn-primary" type="submit">Salvar item</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="itemTemplate">
+    <article class="item-card">
+      <div class="item-card__top">
+        <div><p class="item-meta"></p><h3 class="item-title"></h3></div>
+        <span class="priority-pill"></span>
+      </div>
+      <p class="item-description"></p>
+      <div class="item-controls">
+        <label>Status <select class="status-select"><option value="não definido">Não definido</option><option value="queremos">Queremos</option><option value="talvez">Talvez</option><option value="não queremos">Não queremos</option><option value="já temos">Já temos</option><option value="ganhamos">Ganhamos</option></select></label>
+        <label>Quantidade <input class="quantity-input" maxlength="30" placeholder="Qtd." /></label>
+        <label class="notes-label">Observação <textarea class="notes-input" rows="3" maxlength="400" placeholder="Anotar marca, preço, onde comprar..."></textarea></label>
+      </div>
+      <div class="item-footer">
+        <span class="autosave-label">Salvamento automático</span>
+        <button class="delete-button" type="button">Remover</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
